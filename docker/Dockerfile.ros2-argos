@@ -1,0 +1,43 @@
+FROM ros:humble-ros-base
+
+ARG ARGOS_TAG=3.0.0-beta59
+ARG MAKE_JOBS=4
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Dependências de build do ARGoS + OpenGL/X11 + utilitários de teste (xeyes, glxinfo)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential cmake git pkg-config \
+      libfreeimage-dev libfreeimageplus-dev \
+      freeglut3-dev libxi-dev libxmu-dev \
+      qtbase5-dev qtbase5-dev-tools libqt5opengl5-dev \
+      liblua5.3-dev lua5.3 \
+      libgl1-mesa-dri libglx-mesa0 libglu1-mesa-dev \
+      mesa-utils x11-apps \
+      python3-pip python3-colcon-common-extensions \
+    && rm -rf /var/lib/apt/lists/*
+
+# ARGoS3 compilado a partir do código-fonte (inclui foot-bot, dynamics2d e qt-opengl)
+RUN git clone --depth 1 --branch ${ARGOS_TAG} https://github.com/ilpincy/argos3.git /tmp/argos3 \
+ && mkdir /tmp/argos3/build_simulator && cd /tmp/argos3/build_simulator \
+ && cmake -DCMAKE_BUILD_TYPE=Release \
+          -DARGOS_BUILD_FOR=simulator \
+          -DARGOS_BUILD_NATIVE=OFF \
+          -DARGOS_THREADSAFE_LOG=ON \
+          -DARGOS_DYNAMIC_LOADING=ON \
+          -DARGOS_USE_DOUBLE=ON \
+          -DARGOS_DOCUMENTATION=OFF \
+          -DARGOS_INSTALL_LDSOCONF=ON \
+          ../src \
+ && make -j${MAKE_JOBS} \
+ && make install \
+ && ldconfig \
+ && rm -rf /tmp/argos3
+
+# Cliente Kafka para a ponte
+RUN pip3 install --no-cache-dir kafka-python==2.0.2
+
+# ROS2 disponível em shells interativos e em "bash -lc"
+RUN echo 'source /opt/ros/humble/setup.bash' >> /root/.bashrc \
+ && echo 'source /opt/ros/humble/setup.bash' > /etc/profile.d/ros2.sh
+
+WORKDIR /workspace

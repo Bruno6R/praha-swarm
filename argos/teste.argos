@@ -1,0 +1,70 @@
+<?xml version="1.0" ?>
+<argos-configuration>
+
+  <framework>
+    <system threads="0" />
+    <experiment length="0" ticks_per_second="10" random_seed="42" />
+  </framework>
+
+  <controllers>
+    <lua_controller id="teste">
+      <actuators>
+        <differential_steering implementation="default" />
+      </actuators>
+      <sensors />
+      <params script="/workspace/argos/teste.lua" />
+    </lua_controller>
+  </controllers>
+
+  <arena size="6, 6, 1" center="0, 0, 0.5">
+    <box id="parede_norte" size="6, 0.1, 0.5" movable="false">
+      <body position="0, 3, 0" orientation="0, 0, 0" />
+    </box>
+    <box id="parede_sul" size="6, 0.1, 0.5" movable="false">
+      <body position="0, -3, 0" orientation="0, 0, 0" />
+    </box>
+    <box id="parede_leste" size="0.1, 6, 0.5" movable="false">
+      <body position="3, 0, 0" orientation="0, 0, 0" />
+    </box>
+    <box id="parede_oeste" size="0.1, 6, 0.5" movable="false">
+      <body position="-3, 0, 0" orientation="0, 0, 0" />
+    </box>
+
+    <foot-bot id="fb0">
+      <body position="-1, 0, 0" orientation="0, 0, 0" />
+      <controller config="teste" />
+    </foot-bot>
+    <foot-bot id="fb1">
+      <body position="0, -1, 0" orientation="90, 0, 0" />
+      <controller config="teste" />
+    </foot-bot>
+    <foot-bot id="fb2">
+      <body position="1, 1, 0" orientation="180, 0, 0" />
+      <controller config="teste" />
+    </foot-bot>
+
+    <cylinder id="carga_teste" radius="0.15" height="0.2" mass="1" movable="true">
+      <body position="0, 1.5, 0" orientation="0, 0, 0" />
+    </cylinder>
+  </arena>
+
+  <physics_engines>
+    <dynamics2d id="dyn2d" />
+  </physics_engines>
+
+  <media />
+
+  <visualization>
+    <qt-opengl>
+      <camera>
+        <placements>
+          <!-- Câmera 0 (padrão ao abrir): vista de cima da arena 6x6 -->
+          <placement index="0" position="0,0,10" look_at="0,0,0" up="0,1,0" lens_focal_length="30" />
+          <!-- Câmera 1 (opcional): vista inclinada em 3D -->
+          <placement index="1" position="0,-6,6" look_at="0,0,0" up="0,0,1" lens_focal_length="30" />
+        </placements>
+      </camera>
+    </qt-opengl>
+  </visualization>
+
+</argos-configuration>

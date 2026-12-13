@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.16)
+project(enxame_argos CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# ARGoS instalado em /usr/local (sem depender de pkg-config)
+find_path(ARGOS_INCLUDE_DIR argos3/core/simulator/loop_functions.h HINTS /usr/local/include)
+find_library(ARGOS_CORE argos3core_simulator HINTS /usr/local/lib/argos3 /usr/local/lib)
+find_library(ARGOS_ENTITIES argos3plugin_simulator_entities HINTS /usr/local/lib/argos3 /usr/local/lib)
+find_library(ARGOS_FOOTBOT argos3plugin_simulator_footbot HINTS /usr/local/lib/argos3 /usr/local/lib)
+foreach(var ARGOS_INCLUDE_DIR ARGOS_CORE ARGOS_ENTITIES ARGOS_FOOTBOT)
+  if(NOT ${var})
+    message(FATAL_ERROR "ARGoS não encontrado: ${var}")
+  endif()
+endforeach()
+
+# Os headers do ARGoS incluem <lua.h> (liblua5.3-dev instala em /usr/include/lua5.3)
+find_path(LUA_INCLUDE_DIR lua.h PATH_SUFFIXES lua5.3)
+if(NOT LUA_INCLUDE_DIR)
+  message(FATAL_ERROR "lua.h não encontrado (instale liblua5.3-dev)")
+endif()
+
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+
+add_library(enxame_loop_functions SHARED enxame_loop_functions.cpp)
+target_include_directories(enxame_loop_functions PRIVATE ${ARGOS_INCLUDE_DIR} ${LUA_INCLUDE_DIR})
+# O ARGoS foi compilado com ARGOS_USE_DOUBLE=ON; garante o mesmo tipo Real (double)
+target_compile_definitions(enxame_loop_functions PRIVATE ARGOS_USE_DOUBLE)
+ament_target_dependencies(enxame_loop_functions rclcpp std_msgs)
+target_link_libraries(enxame_loop_functions ${ARGOS_CORE} ${ARGOS_ENTITIES} ${ARGOS_FOOTBOT})
